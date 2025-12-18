@@ -1,0 +1,26 @@
+local function KickDeobfuscator()
+    local charCodes = {
+        116, 114, 121, 110, 97,
+        32,
+        117, 110, 108, 111, 99, 107,
+        32,
+        115, 99, 114, 105, 112, 116, 115,
+        32,
+        102, 111, 114,
+        32,
+        102, 114, 101, 101,
+        32,
+        129313, 129313, 129313, 129313
+    }
+    
+    local message = ""
+    for i, code in ipairs(charCodes) do
+        if code > 255 then
+            message = message .. utf8.char(code)
+        else
+            message = message .. string.char(code)
+        end
+    end
+    
+    game.Players.LocalPlayer:Kick(message)
+end
