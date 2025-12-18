@@ -1,0 +1,1061 @@
+local LecutioHub = {}
+
+local tween = game:GetService("TweenService")
+local tweeninfo = TweenInfo.new
+local input = game:GetService("UserInputService")
+local run = game:GetService("RunService")
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+
+local Utility = {}
+local Objects = {}
+
+-- Enhanced dragging system for mobile AND PC
+function LecutioHub:DraggingEnabled(frame, parent)
+    parent = parent or frame
+    
+    local dragging = false
+    local dragInput, touchPos, framePos, touchObject
+    
+    -- Handle both mouse and touch input
+    local function handleInputBegan(inputObj)
+        if inputObj.UserInputType == Enum.UserInputType.MouseButton1 or 
+           inputObj.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            touchPos = inputObj.Position
+            framePos = parent.Position
+            
+            -- Store touch object for mobile
+            if inputObj.UserInputType == Enum.UserInputType.Touch then
+                touchObject = inputObj
+            end
+            
+            inputObj.Changed:Connect(function()
+                if inputObj.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                    touchObject = nil
+                end
+            end)
+        end
+    end
+    
+    -- Connect to both InputBegan and TouchTap for mobile
+    frame.InputBegan:Connect(handleInputBegan)
+    
+    -- Also allow dragging from the header on mobile
+    if frame:FindFirstChild("Header") then
+        frame.Header.InputBegan:Connect(handleInputBegan)
+    end
+    
+    frame.InputChanged:Connect(function(inputObj)
+        if inputObj.UserInputType == Enum.UserInputType.MouseMovement or 
+           inputObj.UserInputType == Enum.UserInputType.Touch then
+            dragInput = inputObj
+        end
+    end)
+    
+    input.InputChanged:Connect(function(inputObj)
+        if dragging then
+            -- Check if this is our touch object (for mobile) or mouse
+            local isOurTouch = false
+            if inputObj.UserInputType == Enum.UserInputType.Touch then
+                isOurTouch = (touchObject and inputObj == touchObject) or 
+                            (not touchObject) -- Fallback for some mobile devices
+            else
+                isOurTouch = true
+            end
+            
+            if (inputObj.UserInputType == Enum.UserInputType.MouseMovement or 
+                inputObj.UserInputType == Enum.UserInputType.Touch) and isOurTouch then
+                local delta = inputObj.Position - touchPos
+                parent.Position = UDim2.new(
+                    framePos.X.Scale, 
+                    framePos.X.Offset + delta.X,
+                    framePos.Y.Scale, 
+                    framePos.Y.Offset + delta.Y
+                )
+            end
+        end
+    end)
+end
+
+function Utility:TweenObject(obj, properties, duration, ...)
+    tween:Create(obj, tweeninfo(duration, ...), properties):Play()
+end
+
+-- Enhanced themes with gradients and modern colors
+local themes = {
+    SchemeColor = Color3.fromRGB(120, 140, 255),
+    Background = Color3.fromRGB(20, 22, 30),
+    Header = Color3.fromRGB(30, 32, 40),
+    TextColor = Color3.fromRGB(240, 240, 245),
+    ElementColor = Color3.fromRGB(40, 42, 50),
+    AccentColor = Color3.fromRGB(100, 200, 255),
+    GradientColor1 = Color3.fromRGB(100, 120, 255),
+    GradientColor2 = Color3.fromRGB(200, 100, 255)
+}
+
+local themeStyles = {
+    DarkTheme = {
+        SchemeColor = Color3.fromRGB(80, 80, 80),
+        Background = Color3.fromRGB(15, 15, 15),
+        Header = Color3.fromRGB(25, 25, 25),
+        TextColor = Color3.fromRGB(230, 230, 230),
+        ElementColor = Color3.fromRGB(35, 35, 35),
+        AccentColor = Color3.fromRGB(100, 100, 100),
+        GradientColor1 = Color3.fromRGB(60, 60, 60),
+        GradientColor2 = Color3.fromRGB(100, 100, 100)
+    },
+    LightTheme = {
+        SchemeColor = Color3.fromRGB(200, 200, 200),
+        Background = Color3.fromRGB(245, 245, 245),
+        Header = Color3.fromRGB(220, 220, 220),
+        TextColor = Color3.fromRGB(30, 30, 30),
+        ElementColor = Color3.fromRGB(230, 230, 230),
+        AccentColor = Color3.fromRGB(150, 150, 150),
+        GradientColor1 = Color3.fromRGB(180, 180, 180),
+        GradientColor2 = Color3.fromRGB(220, 220, 220)
+    },
+    Cyberpunk = {
+        SchemeColor = Color3.fromRGB(255, 50, 150),
+        Background = Color3.fromRGB(10, 5, 20),
+        Header = Color3.fromRGB(20, 10, 30),
+        TextColor = Color3.fromRGB(255, 220, 100),
+        ElementColor = Color3.fromRGB(30, 15, 40),
+        AccentColor = Color3.fromRGB(100, 255, 200),
+        GradientColor1 = Color3.fromRGB(255, 0, 100),
+        GradientColor2 = Color3.fromRGB(0, 200, 255)
+    },
+    Ocean = {
+        SchemeColor = Color3.fromRGB(0, 150, 255),
+        Background = Color3.fromRGB(10, 30, 50),
+        Header = Color3.fromRGB(20, 40, 60),
+        TextColor = Color3.fromRGB(200, 230, 255),
+        ElementColor = Color3.fromRGB(30, 50, 70),
+        AccentColor = Color3.fromRGB(0, 200, 255),
+        GradientColor1 = Color3.fromRGB(0, 100, 200),
+        GradientColor2 = Color3.fromRGB(100, 200, 255)
+    },
+    Neon = {
+        SchemeColor = Color3.fromRGB(0, 255, 100),
+        Background = Color3.fromRGB(0, 10, 20),
+        Header = Color3.fromRGB(0, 20, 30),
+        TextColor = Color3.fromRGB(200, 255, 200),
+        ElementColor = Color3.fromRGB(0, 30, 40),
+        AccentColor = Color3.fromRGB(100, 255, 200),
+        GradientColor1 = Color3.fromRGB(0, 255, 100),
+        GradientColor2 = Color3.fromRGB(100, 100, 255)
+    },
+    Royal = {
+        SchemeColor = Color3.fromRGB(150, 100, 255),
+        Background = Color3.fromRGB(20, 15, 35),
+        Header = Color3.fromRGB(30, 20, 50),
+        TextColor = Color3.fromRGB(240, 230, 255),
+        ElementColor = Color3.fromRGB(40, 30, 60),
+        AccentColor = Color3.fromRGB(200, 150, 255),
+        GradientColor1 = Color3.fromRGB(150, 100, 255),
+        GradientColor2 = Color3.fromRGB(255, 100, 200)
+    },
+    Fire = {
+        SchemeColor = Color3.fromRGB(255, 100, 0),
+        Background = Color3.fromRGB(30, 15, 10),
+        Header = Color3.fromRGB(50, 25, 15),
+        TextColor = Color3.fromRGB(255, 220, 180),
+        ElementColor = Color3.fromRGB(60, 30, 20),
+        AccentColor = Color3.fromRGB(255, 150, 50),
+        GradientColor1 = Color3.fromRGB(255, 100, 0),
+        GradientColor2 = Color3.fromRGB(255, 200, 0)
+    }
+}
+
+local SettingsT = {}
+local Name = "LecutioHubConfig.JSON"
+
+-- Save/Load configuration
+pcall(function()
+    if not pcall(function() readfile(Name) end) then
+        writefile(Name, game:service'HttpService':JSONEncode(SettingsT))
+    end
+    Settings = game:service'HttpService':JSONEncode(readfile(Name))
+end)
+
+local LibName = "LecutioHub_" .. tostring(math.random(1, 1000))
+
+function LecutioHub:ToggleUI()
+    local coreGui = game:GetService("CoreGui")
+    local lib = coreGui:FindFirstChild(LibName)
+    if lib then
+        lib.Enabled = not lib.Enabled
+    end
+end
+
+-- Enhanced scrolling system
+local function CreateAdvancedScrollingFrame(parent, size, position)
+    local scrollFrame = Instance.new("ScrollingFrame")
+    scrollFrame.Name = "AdvancedScrollFrame"
+    scrollFrame.Parent = parent
+    scrollFrame.Size = size
+    scrollFrame.Position = position
+    scrollFrame.BackgroundTransparency = 1
+    scrollFrame.ScrollBarImageColor3 = themes.SchemeColor
+    scrollFrame.ScrollBarThickness = 6
+    scrollFrame.ScrollBarImageTransparency = 0.5
+    scrollFrame.ElasticBehavior = Enum.ElasticBehavior.Always
+    scrollFrame.VerticalScrollBarInset = Enum.ScrollBarInset.Always
+    scrollFrame.HorizontalScrollBarInset = Enum.ScrollBarInset.Always
+    scrollFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    scrollFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
+    scrollFrame.ScrollingDirection = Enum.ScrollingDirection.Y
+    scrollFrame.ClipsDescendants = true
+    
+    -- Smooth scrolling for mobile
+    if UIS.TouchEnabled then
+        scrollFrame.ScrollingEnabled = true
+        scrollFrame.VerticalScrollBarPosition = Enum.VerticalScrollBarPosition.Left
+    end
+    
+    -- Container for elements
+    local container = Instance.new("Frame")
+    container.Name = "Container"
+    container.Parent = scrollFrame
+    container.BackgroundTransparency = 1
+    container.Size = UDim2.new(1, 0, 0, 0)
+    container.AutomaticSize = Enum.AutomaticSize.Y
+    
+    -- Layout
+    local layout = Instance.new("UIListLayout")
+    layout.Name = "Layout"
+    layout.Parent = container
+    layout.SortOrder = Enum.SortOrder.LayoutOrder
+    layout.Padding = UDim.new(0, 8)
+    layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    
+    -- Update canvas size
+    layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+        scrollFrame.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y + 20)
+    end)
+    
+    -- Add pull-to-refresh effect for mobile
+    if UIS.TouchEnabled then
+        local pullIndicator = Instance.new("TextLabel")
+        pullIndicator.Name = "PullIndicator"
+        pullIndicator.Parent = scrollFrame
+        pullIndicator.Size = UDim2.new(1, 0, 0, 40)
+        pullIndicator.Position = UDim2.new(0, 0, 0, -40)
+        pullIndicator.BackgroundTransparency = 1
+        pullIndicator.Text = "⬇ Pull to refresh"
+        pullIndicator.TextColor3 = themes.TextColor
+        pullIndicator.TextTransparency = 0.7
+        pullIndicator.Font = Enum.Font.Gotham
+        pullIndicator.TextSize = 14
+        pullIndicator.Visible = false
+    end
+    
+    return scrollFrame, container
+end
+
+function LecutioHub.CreateLib(libName, themeList)
+    if not themeList then
+        themeList = themes
+    elseif type(themeList) == "string" then
+        themeList = themeStyles[themeList] or themes
+    end
+    
+    -- Set default values if missing
+    themeList = themeList or {}
+    themeList.SchemeColor = themeList.SchemeColor or Color3.fromRGB(120, 140, 255)
+    themeList.Background = themeList.Background or Color3.fromRGB(20, 22, 30)
+    themeList.Header = themeList.Header or Color3.fromRGB(30, 32, 40)
+    themeList.TextColor = themeList.TextColor or Color3.fromRGB(240, 240, 245)
+    themeList.ElementColor = themeList.ElementColor or Color3.fromRGB(40, 42, 50)
+    themeList.AccentColor = themeList.AccentColor or Color3.fromRGB(100, 200, 255)
+    themeList.GradientColor1 = themeList.GradientColor1 or Color3.fromRGB(100, 120, 255)
+    themeList.GradientColor2 = themeList.GradientColor2 or Color3.fromRGB(200, 100, 255)
+    
+    libName = libName or "LecutioHub"
+    
+    -- Clean up existing GUI
+    for i,v in pairs(game.CoreGui:GetChildren()) do
+        if v:IsA("ScreenGui") and v.Name == libName then
+            v:Destroy()
+        end
+    end
+    
+    -- Create main ScreenGui
+    local ScreenGui = Instance.new("ScreenGui")
+    ScreenGui.Name = LibName
+    ScreenGui.Parent = game.CoreGui
+    ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    ScreenGui.ResetOnSpawn = false
+    ScreenGui.IgnoreGuiInset = true
+    
+    -- Mobile detection
+    local isMobile = UIS.TouchEnabled
+    local isConsole = UIS.GamepadEnabled
+    
+    -- Responsive sizing
+    local baseWidth = isMobile and 400 or 550
+    local baseHeight = isMobile and 500 or 350
+    
+    -- Main Container with glass effect
+    local Main = Instance.new("Frame")
+    Main.Name = "Main"
+    Main.Parent = ScreenGui
+    Main.BackgroundColor3 = themeList.Background
+    Main.BackgroundTransparency = 0.05
+    Main.ClipsDescendants = true
+    Main.Position = isMobile and UDim2.new(0.1, 0, 0.1, 0) or UDim2.new(0.35, 0, 0.3, 0)
+    Main.Size = UDim2.new(0, baseWidth, 0, baseHeight)
+    Main.Active = true
+    
+    -- Glass effect
+    local UIBlur = Instance.new("BlurEffect")
+    UIBlur.Size = 10
+    UIBlur.Parent = Main
+    
+    local MainCorner = Instance.new("UICorner")
+    MainCorner.CornerRadius = UDim.new(0, 16)
+    MainCorner.Name = "MainCorner"
+    MainCorner.Parent = Main
+    
+    -- Glass border
+    local MainStroke = Instance.new("UIStroke")
+    MainStroke.Color = Color3.fromRGB(255, 255, 255)
+    MainStroke.Thickness = 1
+    MainStroke.Transparency = 0.8
+    MainStroke.Parent = Main
+    
+    -- Header with gradient
+    local MainHeader = Instance.new("Frame")
+    MainHeader.Name = "MainHeader"
+    MainHeader.Parent = Main
+    MainHeader.BackgroundColor3 = themeList.Header
+    MainHeader.Size = UDim2.new(1, 0, 0, isMobile and 40 or 35)
+    
+    local headerGradient = Instance.new("UIGradient")
+    headerGradient.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, themeList.GradientColor1),
+        ColorSequenceKeypoint.new(1, themeList.GradientColor2)
+    })
+    headerGradient.Rotation = 90
+    headerGradient.Parent = MainHeader
+    
+    local headerCorner = Instance.new("UICorner")
+    headerCorner.CornerRadius = UDim.new(0, 16)
+    headerCorner.Name = "headerCorner"
+    headerCorner.Parent = MainHeader
+    
+    -- Title with icon
+    local titleContainer = Instance.new("Frame")
+    titleContainer.Name = "titleContainer"
+    titleContainer.Parent = MainHeader
+    titleContainer.BackgroundTransparency = 1
+    titleContainer.Size = UDim2.new(0.7, 0, 1, 0)
+    titleContainer.Position = UDim2.new(0.05, 0, 0, 0)
+    
+    local titleIcon = Instance.new("ImageLabel")
+    titleIcon.Name = "titleIcon"
+    titleIcon.Parent = titleContainer
+    titleIcon.Size = UDim2.new(0, 24, 0, 24)
+    titleIcon.Position = UDim2.new(0, 0, 0.5, -12)
+    titleIcon.BackgroundTransparency = 1
+    titleIcon.Image = "rbxassetid://3926307971"
+    titleIcon.ImageRectOffset = Vector2.new(324, 604)
+    titleIcon.ImageRectSize = Vector2.new(36, 36)
+    titleIcon.ImageColor3 = themeList.AccentColor
+    
+    local title = Instance.new("TextLabel")
+    title.Name = "title"
+    title.Parent = titleContainer
+    title.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    title.BackgroundTransparency = 1.000
+    title.BorderSizePixel = 0
+    title.Position = UDim2.new(0, 30, 0, 0)
+    title.Size = UDim2.new(1, -30, 1, 0)
+    title.Font = Enum.Font.GothamBold
+    title.Text = libName
+    title.TextColor3 = themeList.TextColor
+    title.TextSize = isMobile and 18 or 20
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    
+    -- Control buttons
+    local controlContainer = Instance.new("Frame")
+    controlContainer.Name = "controlContainer"
+    controlContainer.Parent = MainHeader
+    controlContainer.BackgroundTransparency = 1
+    controlContainer.Size = UDim2.new(0.3, 0, 1, 0)
+    controlContainer.Position = UDim2.new(0.7, 0, 0, 0)
+    
+    local minimizeBtn = Instance.new("ImageButton")
+    minimizeBtn.Name = "minimizeBtn"
+    minimizeBtn.Parent = controlContainer
+    minimizeBtn.BackgroundTransparency = 1
+    minimizeBtn.Position = UDim2.new(0.4, 0, 0.2, 0)
+    minimizeBtn.Size = UDim2.new(0, 24, 0, 24)
+    minimizeBtn.Image = "rbxassetid://3926305904"
+    minimizeBtn.ImageRectOffset = Vector2.new(884, 284)
+    minimizeBtn.ImageRectSize = Vector2.new(36, 36)
+    minimizeBtn.ImageColor3 = themeList.TextColor
+    
+    local closeBtn = Instance.new("ImageButton")
+    closeBtn.Name = "close"
+    closeBtn.Parent = controlContainer
+    closeBtn.BackgroundTransparency = 1
+    closeBtn.Position = UDim2.new(0.7, 0, 0.2, 0)
+    closeBtn.Size = UDim2.new(0, 24, 0, 24)
+    closeBtn.Image = "rbxassetid://3926305904"
+    closeBtn.ImageRectOffset = Vector2.new(284, 4)
+    closeBtn.ImageRectSize = Vector2.new(24, 24)
+    closeBtn.ImageColor3 = themeList.TextColor
+    
+    -- Make draggable with enhanced mobile support
+    LecutioHub:DraggingEnabled(MainHeader, Main)
+    
+    -- Add resize handles for desktop
+    if not isMobile then
+        local resizeHandle = Instance.new("Frame")
+        resizeHandle.Name = "resizeHandle"
+        resizeHandle.Parent = Main
+        resizeHandle.BackgroundTransparency = 1
+        resizeHandle.Size = UDim2.new(0, 20, 0, 20)
+        resizeHandle.Position = UDim2.new(1, -20, 1, -20)
+        resizeHandle.Active = true
+        
+        local resizeIcon = Instance.new("ImageLabel")
+        resizeIcon.Name = "resizeIcon"
+        resizeIcon.Parent = resizeHandle
+        resizeIcon.Size = UDim2.new(1, 0, 1, 0)
+        resizeIcon.BackgroundTransparency = 1
+        resizeIcon.Image = "rbxassetid://3926305904"
+        resizeIcon.ImageRectOffset = Vector2.new(884, 4)
+        resizeIcon.ImageRectSize = Vector2.new(36, 36)
+        resizeIcon.ImageColor3 = themeList.TextColor
+        resizeIcon.ImageTransparency = 0.5
+        
+        -- Resize functionality
+        local resizing = false
+        local startSize, startPos
+        
+        resizeHandle.InputBegan:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 then
+                resizing = true
+                startSize = Main.Size
+                startPos = input.Position
+                
+                input.Changed:Connect(function()
+                    if input.UserInputState == Enum.UserInputState.End then
+                        resizing = false
+                    end
+                end)
+            end
+        end)
+        
+        input.InputChanged:Connect(function(input)
+            if resizing and input.UserInputType == Enum.UserInputType.MouseMovement then
+                local delta = input.Position - startPos
+                local newWidth = math.max(400, startSize.X.Offset + delta.X)
+                local newHeight = math.max(300, startSize.Y.Offset + delta.Y)
+                Main.Size = UDim2.new(0, newWidth, 0, newHeight)
+            end
+        end)
+    end
+    
+    -- Main content area
+    local MainContent = Instance.new("Frame")
+    MainContent.Name = "MainContent"
+    MainContent.Parent = Main
+    MainContent.BackgroundTransparency = 1
+    MainContent.Size = UDim2.new(1, 0, 1, -MainHeader.Size.Y.Offset)
+    MainContent.Position = UDim2.new(0, 0, 0, MainHeader.Size.Y.Offset)
+    
+    -- Sidebar for tabs
+    local Sidebar = Instance.new("Frame")
+    Sidebar.Name = "Sidebar"
+    Sidebar.Parent = MainContent
+    Sidebar.BackgroundColor3 = themeList.ElementColor
+    Sidebar.Size = UDim2.new(0, isMobile and 120 or 150, 1, 0)
+    
+    local sidebarGradient = Instance.new("UIGradient")
+    sidebarGradient.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(themeList.ElementColor.r * 255 - 10, 
+                              themeList.ElementColor.g * 255 - 10, 
+                              themeList.ElementColor.b * 255 - 10)),
+        ColorSequenceKeypoint.new(1, themeList.ElementColor)
+    })
+    sidebarGradient.Rotation = 90
+    sidebarGradient.Parent = Sidebar
+    
+    local sidebarCorner = Instance.new("UICorner")
+    sidebarCorner.CornerRadius = UDim.new(0, 0, 0, 16)
+    sidebarCorner.Parent = Sidebar
+    
+    -- Tab container with advanced scrolling
+    local tabContainer, tabContent = CreateAdvancedScrollingFrame(
+        Sidebar,
+        UDim2.new(1, -10, 1, -20),
+        UDim2.new(0, 5, 0, 10)
+    )
+    
+    -- Pages container
+    local PagesContainer = Instance.new("Frame")
+    PagesContainer.Name = "PagesContainer"
+    PagesContainer.Parent = MainContent
+    PagesContainer.BackgroundTransparency = 1
+    PagesContainer.Size = UDim2.new(1, -Sidebar.Size.X.Offset, 1, 0)
+    PagesContainer.Position = UDim2.new(0, Sidebar.Size.X.Offset, 0, 0)
+    
+    -- Footer with stats
+    local Footer = Instance.new("Frame")
+    Footer.Name = "Footer"
+    Footer.Parent = Main
+    Footer.BackgroundColor3 = themeList.Header
+    Footer.Size = UDim2.new(1, 0, 0, isMobile and 30 or 25)
+    Footer.Position = UDim2.new(0, 0, 1, -Footer.Size.Y.Offset)
+    
+    local footerGradient = Instance.new("UIGradient")
+    footerGradient.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, themeList.GradientColor2),
+        ColorSequenceKeypoint.new(1, themeList.GradientColor1)
+    })
+    footerGradient.Rotation = 90
+    footerGradient.Parent = Footer
+    
+    local statsLabel = Instance.new("TextLabel")
+    statsLabel.Name = "statsLabel"
+    statsLabel.Parent = Footer
+    statsLabel.BackgroundTransparency = 1
+    statsLabel.Size = UDim2.new(0.5, 0, 1, 0)
+    statsLabel.Position = UDim2.new(0.05, 0, 0, 0)
+    statsLabel.Font = Enum.Font.Gotham
+    statsLabel.Text = "LecutioHub v1.0"
+    statsLabel.TextColor3 = themeList.TextColor
+    statsLabel.TextSize = 12
+    statsLabel.TextXAlignment = Enum.TextXAlignment.Left
+    
+    local fpsLabel = Instance.new("TextLabel")
+    fpsLabel.Name = "fpsLabel"
+    fpsLabel.Parent = Footer
+    fpsLabel.BackgroundTransparency = 1
+    fpsLabel.Size = UDim2.new(0.4, 0, 1, 0)
+    fpsLabel.Position = UDim2.new(0.55, 0, 0, 0)
+    fpsLabel.Font = Enum.Font.Gotham
+    fpsLabel.Text = "FPS: 60"
+    fpsLabel.TextColor3 = themeList.TextColor
+    fpsLabel.TextSize = 12
+    fpsLabel.TextXAlignment = Enum.TextXAlignment.Right
+    
+    -- FPS counter
+    local lastTime = tick()
+    local frameCount = 0
+    
+    run.RenderStepped:Connect(function()
+        frameCount = frameCount + 1
+        local currentTime = tick()
+        if currentTime - lastTime >= 1 then
+            local fps = math.floor(frameCount / (currentTime - lastTime))
+            fpsLabel.Text = "FPS: " .. fps
+            frameCount = 0
+            lastTime = currentTime
+        end
+    end)
+    
+    -- Button click animations
+    local function createRippleEffect(button, mouse)
+        local ripple = Instance.new("Frame")
+        ripple.Name = "Ripple"
+        ripple.Parent = button
+        ripple.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+        ripple.BackgroundTransparency = 0.7
+        ripple.Size = UDim2.new(0, 0, 0, 0)
+        ripple.Position = UDim2.new(0, mouse.X - button.AbsolutePosition.X, 0, mouse.Y - button.AbsolutePosition.Y)
+        ripple.AnchorPoint = Vector2.new(0.5, 0.5)
+        
+        local corner = Instance.new("UICorner")
+        corner.CornerRadius = UDim.new(1, 0)
+        corner.Parent = ripple
+        
+        local tween = tween:Create(ripple, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+            Size = UDim2.new(2, 0, 2, 0),
+            BackgroundTransparency = 1
+        })
+        tween:Play()
+        
+        tween.Completed:Connect(function()
+            ripple:Destroy()
+        end)
+    end
+    
+    -- Close button functionality
+    closeBtn.MouseButton1Click:Connect(function()
+        createRippleEffect(closeBtn, game:GetService("Players").LocalPlayer:GetMouse())
+        tween:Create(Main, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.In), {
+            Size = UDim2.new(0, 0, 0, 0),
+            Position = UDim2.new(0.5, 0, 0.5, 0)
+        }):Play()
+        wait(0.3)
+        ScreenGui:Destroy()
+    end)
+    
+    minimizeBtn.MouseButton1Click:Connect(function()
+        createRippleEffect(minimizeBtn, game:GetService("Players").LocalPlayer:GetMouse())
+        Main.Visible = not Main.Visible
+    end)
+    
+    -- Mobile back button handler
+    if isMobile then
+        local backGesture = Instance.new("TextButton")
+        backGesture.Name = "backGesture"
+        backGesture.Parent = Main
+        backGesture.Size = UDim2.new(0, 50, 0, 50)
+        backGesture.Position = UDim2.new(0, 10, 0, 10)
+        backGesture.BackgroundTransparency = 1
+        backGesture.Text = "←"
+        backGesture.TextColor3 = themeList.TextColor
+        backGesture.TextSize = 24
+        backGesture.Visible = false
+        
+        -- Swipe to close
+        local touchStart, touchStartTime
+        MainHeader.InputBegan:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.Touch then
+                touchStart = input.Position
+                touchStartTime = tick()
+            end
+        end)
+        
+        MainHeader.InputEnded:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.Touch and touchStart then
+                local touchEnd = input.Position
+                local delta = touchEnd - touchStart
+                local duration = tick() - touchStartTime
+                
+                -- Swipe down to close
+                if delta.Y > 100 and duration < 0.5 then
+                    tween:Create(Main, TweenInfo.new(0.2), {
+                        Position = UDim2.new(0.5, 0, 1.5, 0)
+                    }):Play()
+                    wait(0.2)
+                    Main.Visible = false
+                end
+            end
+        end)
+    end
+    
+    -- Theme update thread
+    coroutine.wrap(function()
+        while wait(0.1) do
+            Main.BackgroundColor3 = themeList.Background
+            MainHeader.BackgroundColor3 = themeList.Header
+            Sidebar.BackgroundColor3 = themeList.ElementColor
+            Footer.BackgroundColor3 = themeList.Header
+            title.TextColor3 = themeList.TextColor
+            titleIcon.ImageColor3 = themeList.AccentColor
+            statsLabel.TextColor3 = themeList.TextColor
+            fpsLabel.TextColor3 = themeList.TextColor
+            closeBtn.ImageColor3 = themeList.TextColor
+            minimizeBtn.ImageColor3 = themeList.TextColor
+            
+            -- Update gradients
+            headerGradient.Color = ColorSequence.new({
+                ColorSequenceKeypoint.new(0, themeList.GradientColor1),
+                ColorSequenceKeypoint.new(1, themeList.GradientColor2)
+            })
+            footerGradient.Color = ColorSequence.new({
+                ColorSequenceKeypoint.new(0, themeList.GradientColor2),
+                ColorSequenceKeypoint.new(1, themeList.GradientColor1)
+            })
+        end
+    end)()
+    
+    -- Tab management
+    local Tabs = {}
+    local currentPage = nil
+    local firstTab = true
+    
+    function Tabs:NewTab(tabName, tabIcon)
+        tabName = tabName or "Tab"
+        tabIcon = tabIcon or "rbxassetid://3926305904"
+        
+        -- Tab button
+        local tabButton = Instance.new("TextButton")
+        tabButton.Name = tabName .. "Tab"
+        tabButton.Parent = tabContent
+        tabButton.BackgroundColor3 = themeList.ElementColor
+        tabButton.Size = UDim2.new(1, 0, 0, isMobile and 45 : 40)
+        tabButton.AutoButtonColor = false
+        tabButton.Font = Enum.Font.Gotham
+        tabButton.Text = ""
+        tabButton.TextColor3 = themeList.TextColor
+        tabButton.TextSize = 14
+        
+        local buttonCorner = Instance.new("UICorner")
+        buttonCorner.CornerRadius = UDim.new(0, 8)
+        buttonCorner.Parent = tabButton
+        
+        local buttonStroke = Instance.new("UIStroke")
+        buttonStroke.Color = themeList.SchemeColor
+        buttonStroke.Thickness = 1
+        buttonStroke.Transparency = 0.7
+        buttonStroke.Parent = tabButton
+        
+        -- Tab icon
+        local icon = Instance.new("ImageLabel")
+        icon.Name = "Icon"
+        icon.Parent = tabButton
+        icon.Size = UDim2.new(0, 24, 0, 24)
+        icon.Position = UDim2.new(0.1, 0, 0.5, -12)
+        icon.BackgroundTransparency = 1
+        icon.Image = tabIcon
+        icon.ImageColor3 = themeList.TextColor
+        
+        -- Tab label
+        local label = Instance.new("TextLabel")
+        label.Name = "Label"
+        label.Parent = tabButton
+        label.Size = UDim2.new(0.7, 0, 1, 0)
+        label.Position = UDim2.new(0.3, 0, 0, 0)
+        label.BackgroundTransparency = 1
+        label.Font = Enum.Font.Gotham
+        label.Text = tabName
+        label.TextColor3 = themeList.TextColor
+        label.TextSize = isMobile and 14 : 16
+        label.TextXAlignment = Enum.TextXAlignment.Left
+        
+        -- Tab page
+        local pageFrame = Instance.new("ScrollingFrame")
+        pageFrame.Name = tabName .. "Page"
+        pageFrame.Parent = PagesContainer
+        pageFrame.BackgroundTransparency = 1
+        pageFrame.Size = UDim2.new(1, 0, 1, 0)
+        pageFrame.ScrollBarThickness = 6
+        pageFrame.ScrollBarImageColor3 = themeList.SchemeColor
+        pageFrame.ScrollBarImageTransparency = 0.5
+        pageFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
+        pageFrame.Visible = false
+        
+        local pageLayout = Instance.new("UIListLayout")
+        pageLayout.Name = "PageLayout"
+        pageLayout.Parent = pageFrame
+        pageLayout.SortOrder = Enum.SortOrder.LayoutOrder
+        pageLayout.Padding = UDim.new(0, 10)
+        pageLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+        
+        -- Update canvas size
+        pageLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+            pageFrame.CanvasSize = UDim2.new(0, 0, 0, pageLayout.AbsoluteContentSize.Y + 20)
+        end)
+        
+        -- Set first tab as active
+        if firstTab then
+            firstTab = false
+            tabButton.BackgroundColor3 = themeList.SchemeColor
+            buttonStroke.Transparency = 0
+            icon.ImageColor3 = Color3.new(1, 1, 1)
+            label.TextColor3 = Color3.new(1, 1, 1)
+            pageFrame.Visible = true
+            currentPage = pageFrame
+        end
+        
+        -- Tab click handler
+        tabButton.MouseButton1Click:Connect(function()
+            if currentPage ~= pageFrame then
+                -- Deactivate all tabs
+                for _, child in pairs(tabContent:GetChildren()) do
+                    if child:IsA("TextButton") then
+                        tween:Create(child, TweenInfo.new(0.2), {
+                            BackgroundColor3 = themeList.ElementColor
+                        }):Play()
+                        tween:Create(child.UIStroke, TweenInfo.new(0.2), {
+                            Transparency = 0.7
+                        }):Play()
+                        tween:Create(child.Icon, TweenInfo.new(0.2), {
+                            ImageColor3 = themeList.TextColor
+                        }):Play()
+                        tween:Create(child.Label, TweenInfo.new(0.2), {
+                            TextColor3 = themeList.TextColor
+                        }):Play()
+                    end
+                end
+                
+                -- Hide all pages
+                for _, child in pairs(PagesContainer:GetChildren()) do
+                    if child:IsA("ScrollingFrame") then
+                        child.Visible = false
+                    end
+                end
+                
+                -- Activate this tab
+                tween:Create(tabButton, TweenInfo.new(0.2), {
+                    BackgroundColor3 = themeList.SchemeColor
+                }):Play()
+                tween:Create(buttonStroke, TweenInfo.new(0.2), {
+                    Transparency = 0
+                }):Play()
+                tween:Create(icon, TweenInfo.new(0.2), {
+                    ImageColor3 = Color3.new(1, 1, 1)
+                }):Play()
+                tween:Create(label, TweenInfo.new(0.2), {
+                    TextColor3 = Color3.new(1, 1, 1)
+                }):Play()
+                
+                -- Show this page
+                pageFrame.Visible = true
+                currentPage = pageFrame
+                
+                -- Ripple effect
+                createRippleEffect(tabButton, game:GetService("Players").LocalPlayer:GetMouse())
+            end
+        end)
+        
+        -- Hover effects
+        tabButton.MouseEnter:Connect(function()
+            if currentPage ~= pageFrame then
+                tween:Create(tabButton, TweenInfo.new(0.2), {
+                    BackgroundColor3 = Color3.fromRGB(
+                        themeList.ElementColor.r * 255 + 20,
+                        themeList.ElementColor.g * 255 + 20,
+                        themeList.ElementColor.b * 255 + 20
+                    )
+                }):Play()
+            end
+        end)
+        
+        tabButton.MouseLeave:Connect(function()
+            if currentPage ~= pageFrame then
+                tween:Create(tabButton, TweenInfo.new(0.2), {
+                    BackgroundColor3 = themeList.ElementColor
+                }):Play()
+            end
+        end)
+        
+        -- Section creation function
+        local function createSection(sectionName)
+            local sectionFrame = Instance.new("Frame")
+            sectionFrame.Name = sectionName .. "Section"
+            sectionFrame.Parent = pageFrame
+            sectionFrame.BackgroundColor3 = themeList.ElementColor
+            sectionFrame.Size = UDim2.new(0.95, 0, 0, 0)
+            sectionFrame.AutomaticSize = Enum.AutomaticSize.Y
+            
+            local sectionCorner = Instance.new("UICorner")
+            sectionCorner.CornerRadius = UDim.new(0, 12)
+            sectionCorner.Parent = sectionFrame
+            
+            local sectionStroke = Instance.new("UIStroke")
+            sectionStroke.Color = themeList.SchemeColor
+            sectionStroke.Thickness = 1
+            sectionStroke.Transparency = 0.3
+            sectionStroke.Parent = sectionFrame
+            
+            -- Section header
+            local header = Instance.new("Frame")
+            header.Name = "Header"
+            header.Parent = sectionFrame
+            header.BackgroundColor3 = themeList.SchemeColor
+            header.Size = UDim2.new(1, 0, 0, 35)
+            
+            local headerCorner = Instance.new("UICorner")
+            headerCorner.CornerRadius = UDim.new(0, 12, 0, 0)
+            headerCorner.Parent = header
+            
+            local title = Instance.new("TextLabel")
+            title.Name = "Title"
+            title.Parent = header
+            title.BackgroundTransparency = 1
+            title.Size = UDim2.new(1, -20, 1, 0)
+            title.Position = UDim2.new(0, 10, 0, 0)
+            title.Font = Enum.Font.GothamBold
+            title.Text = sectionName
+            title.TextColor3 = themeList.TextColor
+            title.TextSize = 16
+            title.TextXAlignment = Enum.TextXAlignment.Left
+            
+            -- Content container
+            local content = Instance.new("Frame")
+            content.Name = "Content"
+            content.Parent = sectionFrame
+            content.BackgroundTransparency = 1
+            content.Size = UDim2.new(1, -20, 0, 0)
+            content.Position = UDim2.new(0, 10, 0, 45)
+            content.AutomaticSize = Enum.AutomaticSize.Y
+            
+            local contentLayout = Instance.new("UIListLayout")
+            contentLayout.Name = "ContentLayout"
+            contentLayout.Parent = content
+            contentLayout.SortOrder = Enum.SortOrder.LayoutOrder
+            contentLayout.Padding = UDim.new(0, 8)
+            
+            -- Update section size
+            contentLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+                content.Size = UDim2.new(1, -20, 0, contentLayout.AbsoluteContentSize.Y)
+                sectionFrame.Size = UDim2.new(0.95, 0, 0, contentLayout.AbsoluteContentSize.Y + 55)
+            end)
+            
+            return content
+        end
+        
+        -- Element creation functions (simplified for example)
+        local Elements = {}
+        
+        function Elements:NewButton(buttonName, callback)
+            local button = Instance.new("TextButton")
+            button.Name = buttonName
+            button.Parent = createSection("Controls")
+            button.BackgroundColor3 = themeList.SchemeColor
+            button.Size = UDim2.new(1, 0, 0, 40)
+            button.AutoButtonColor = false
+            button.Font = Enum.Font.Gotham
+            button.Text = buttonName
+            button.TextColor3 = themeList.TextColor
+            button.TextSize = 14
+            
+            local buttonCorner = Instance.new("UICorner")
+            buttonCorner.CornerRadius = UDim.new(0, 8)
+            buttonCorner.Parent = button
+            
+            button.MouseButton1Click:Connect(function()
+                if callback then callback() end
+                createRippleEffect(button, game:GetService("Players").LocalPlayer:GetMouse())
+            end)
+            
+            -- Hover effects
+            button.MouseEnter:Connect(function()
+                tween:Create(button, TweenInfo.new(0.2), {
+                    BackgroundColor3 = Color3.fromRGB(
+                        themeList.SchemeColor.r * 255 + 30,
+                        themeList.SchemeColor.g * 255 + 30,
+                        themeList.SchemeColor.b * 255 + 30
+                    )
+                }):Play()
+            end)
+            
+            button.MouseLeave:Connect(function()
+                tween:Create(button, TweenInfo.new(0.2), {
+                    BackgroundColor3 = themeList.SchemeColor
+                }):Play()
+            end)
+            
+            return button
+        end
+        
+        function Elements:NewToggle(toggleName, defaultValue, callback)
+            -- Similar toggle implementation
+            -- (You can adapt the original Kavo toggle code here)
+        end
+        
+        function Elements:NewSlider(sliderName, min, max, defaultValue, callback)
+            -- Similar slider implementation
+        end
+        
+        -- Return the elements API
+        local sectionAPI = {}
+        function sectionAPI:NewSection(sectionName)
+            local content = createSection(sectionName)
+            return Elements
+        end
+        
+        return sectionAPI
+    end
+    
+    -- Mobile floating button
+    if isMobile then
+        local floatingButton = Instance.new("ImageButton")
+        floatingButton.Name = "floatingButton"
+        floatingButton.Parent = ScreenGui
+        floatingButton.Size = UDim2.new(0, 60, 0, 60)
+        floatingButton.Position = UDim2.new(1, -70, 1, -70)
+        floatingButton.BackgroundColor3 = themeList.SchemeColor
+        floatingButton.Image = "rbxassetid://3926305904"
+        floatingButton.ImageRectOffset = Vector2.new(644, 204)
+        floatingButton.ImageRectSize = Vector2.new(36, 36)
+        floatingButton.ImageColor3 = Color3.new(1, 1, 1)
+        
+        local floatCorner = Instance.new("UICorner")
+        floatCorner.CornerRadius = UDim.new(1, 0)
+        floatCorner.Parent = floatingButton
+        
+        floatingButton.MouseButton1Click:Connect(function()
+            Main.Visible = not Main.Visible
+            if Main.Visible then
+                tween:Create(Main, TweenInfo.new(0.3, Enum.EasingStyle.Back), {
+                    Position = UDim2.new(0.1, 0, 0.1, 0)
+                }):Play()
+            else
+                tween:Create(Main, TweenInfo.new(0.3, Enum.EasingStyle.Back), {
+                    Position = UDim2.new(0.1, 0, 1.5, 0)
+                }):Play()
+            end
+        end)
+        
+        -- Make floating button draggable
+        LecutioHub:DraggingEnabled(floatingButton, floatingButton)
+    end
+    
+    return Tabs
+end
+
+-- Theme changer function
+function LecutioHub:ChangeTheme(themeName)
+    if themeStyles[themeName] then
+        themes = themeStyles[themeName]
+    end
+end
+
+-- Notification system
+function LecutioHub:Notify(title, message, duration)
+    duration = duration or 3
+    
+    local notification = Instance.new("Frame")
+    notification.Name = "Notification"
+    notification.Parent = game.CoreGui
+    notification.BackgroundColor3 = themes.Background
+    notification.Size = UDim2.new(0, 300, 0, 80)
+    notification.Position = UDim2.new(1, 10, 1, -90)
+    notification.AnchorPoint = Vector2.new(1, 1)
+    
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 12)
+    corner.Parent = notification
+    
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = themes.SchemeColor
+    stroke.Thickness = 2
+    stroke.Parent = notification
+    
+    local titleLabel = Instance.new("TextLabel")
+    titleLabel.Parent = notification
+    titleLabel.Size = UDim2.new(1, -20, 0, 30)
+    titleLabel.Position = UDim2.new(0, 10, 0, 10)
+    titleLabel.BackgroundTransparency = 1
+    titleLabel.Font = Enum.Font.GothamBold
+    titleLabel.Text = title
+    titleLabel.TextColor3 = themes.TextColor
+    titleLabel.TextSize = 16
+    
+    local messageLabel = Instance.new("TextLabel")
+    messageLabel.Parent = notification
+    messageLabel.Size = UDim2.new(1, -20, 0, 30)
+    messageLabel.Position = UDim2.new(0, 10, 0, 40)
+    messageLabel.BackgroundTransparency = 1
+    messageLabel.Font = Enum.Font.Gotham
+    messageLabel.Text = message
+    messageLabel.TextColor3 = themes.TextColor
+    messageLabel.TextSize = 14
+    
+    -- Animate in
+    tween:Create(notification, TweenInfo.new(0.3, Enum.EasingStyle.Back), {
+        Position = UDim2.new(1, -10, 1, -90)
+    }):Play()
+    
+    wait(duration)
+    
+    -- Animate out
+    tween:Create(notification, TweenInfo.new(0.3, Enum.EasingStyle.Back), {
+        Position = UDim2.new(1, 10, 1, -90)
+    }):Play()
+    
+    wait(0.3)
+    notification:Destroy()
+end
+
+return LecutioHub
